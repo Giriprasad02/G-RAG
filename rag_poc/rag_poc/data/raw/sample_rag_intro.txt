@@ -1,0 +1,45 @@
+Introduction to Retrieval-Augmented Generation (RAG)
+
+Retrieval-Augmented Generation (RAG) is a technique that enhances large language model (LLM)
+outputs by supplying relevant context retrieved from an external knowledge base at query time.
+Instead of relying purely on knowledge baked into model weights, RAG systems first search a
+document store, then feed the top results to the LLM as part of the prompt.
+
+Why RAG?
+
+LLMs have a training cutoff date and fixed parametric memory. RAG addresses this by:
+
+1. Keeping a fresh, up-to-date document corpus that can be updated without retraining.
+2. Reducing hallucinations by grounding answers in retrieved evidence.
+3. Enabling source attribution — the model can cite which document chunk it used.
+
+Retrieval Strategies
+
+The simplest retrieval approach is dense retrieval: embed both query and documents with the
+same bi-encoder model (e.g., all-MiniLM-L6-v2), then find nearest neighbours with FAISS.
+
+Sparse retrieval (BM25) uses term-frequency statistics and works well when the query contains
+exact keywords present in the documents.
+
+Hybrid retrieval combines both, typically via Reciprocal Rank Fusion (RRF), which fuses ranked
+lists from each retriever without needing score normalisation.
+
+Cross-Encoder Reranking
+
+After initial retrieval, a cross-encoder jointly encodes (query, passage) pairs and scores
+them for relevance. This is more accurate than bi-encoder cosine similarity but too slow to
+run over the entire corpus — so it's applied only to the top-K candidates (e.g. 60) returned
+by the hybrid retriever, then trimmed to the final top-N (e.g. 6) for the LLM.
+
+Hard Negatives
+
+Hard negatives are passages that are superficially similar to a query but do not actually
+answer it. Training with hard negatives improves both bi-encoders and cross-encoders by
+forcing the model to learn fine-grained distinctions. The system described here uses
+cross-encoder/ms-marco-MiniLM-L-6-v2, which was trained on MS MARCO with mined hard negatives.
+
+Chunking
+
+Documents must be split into chunks before embedding. Smaller chunks (e.g. 512 tokens) give
+finer-grained retrieval; larger chunks preserve more context for the LLM. Overlap between
+consecutive chunks prevents important information from being split across a boundary.
