@@ -1,4 +1,0 @@
-[console_scripts]
-rag-index = rag_poc.cli:cmd_index
-rag-ingest = rag_poc.cli:cmd_ingest
-rag-query = rag_poc.cli:cmd_query
